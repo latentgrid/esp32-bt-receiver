@@ -1,0 +1,52 @@
+# Trimmed so Wi-Fi and Bluetooth audio fit together on an ESP32 without PSRAM
+CONFIG_IDF_TARGET="esp32"
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+CONFIG_ESPTOOLPY_FLASHFREQ_80M=y
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+CONFIG_LOG_DEFAULT_LEVEL_WARN=y
+# a new version that doesn't come up is rolled back by the bootloader
+CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE=y
+
+# Bluetooth: Classic only (no Bluetooth LE in the controller or the host), the A2DP sink and AVRCP (volume,
+# play/pause; no cover art), nothing else
+CONFIG_BT_ENABLED=y
+CONFIG_BT_BLUEDROID_ENABLED=y
+CONFIG_BTDM_CTRL_MODE_BR_EDR_ONLY=y
+# two links (1.2 KB each): with one the controller refuses its own call (the call-back) while connectable
+CONFIG_BTDM_CTRL_BR_EDR_MAX_ACL_CONN=2
+CONFIG_BTDM_CTRL_BR_EDR_MAX_SYNC_CONN=0
+CONFIG_BT_CLASSIC_ENABLED=y
+CONFIG_BT_A2DP_ENABLE=y
+CONFIG_BT_AVRCP_ENABLED=y
+CONFIG_BT_AVRCP_CT_COVER_ART_ENABLED=n
+CONFIG_BT_SPP_ENABLED=n
+CONFIG_BT_HFP_ENABLE=n
+CONFIG_BT_BLE_ENABLED=n
+
+# Wi-Fi: fewer buffers, no aggregation; it only carries MQTT and the odd update
+CONFIG_ESP_WIFI_STATIC_RX_BUFFER_NUM=4
+CONFIG_ESP_WIFI_DYNAMIC_RX_BUFFER_NUM=12
+CONFIG_ESP_WIFI_DYNAMIC_TX_BUFFER_NUM=12
+CONFIG_ESP_WIFI_AMPDU_TX_ENABLED=n
+CONFIG_ESP_WIFI_AMPDU_RX_ENABLED=n
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=y
+CONFIG_LWIP_MAX_SOCKETS=6
+
+# MQTT without TLS or websockets (a plain broker on the LAN)
+CONFIG_MQTT_TRANSPORT_SSL=n
+CONFIG_MQTT_TRANSPORT_WEBSOCKET=n
+
+# crash reports (summary from the core dump in flash)
+CONFIG_ESP_COREDUMP_ENABLE_TO_FLASH=y
+CONFIG_ESP_COREDUMP_DATA_FORMAT_ELF=y
+CONFIG_ESP_COREDUMP_CHECKSUM_CRC32=y
+# a task that starves the CPU for 5 s restarts it as a crash (ESP-IDF only logs it by default)
+CONFIG_ESP_TASK_WDT_PANIC=y
+# MQTT's task looks at what's queued every 20 ms (its default: every second, unless something comes in): the switch's
+# state and the phone reach Home Assistant at once, not up to a second later
+CONFIG_MQTT_USE_CUSTOM_CONFIG=y
+CONFIG_MQTT_POLL_READ_TIMEOUT_MS=20
